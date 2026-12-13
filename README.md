@@ -6,6 +6,7 @@ interview Q&A that links every answer to the code that implements it.
 | # | Project | What it proves | Status |
 |---|---|---|---|
 | 01 | [Enterprise Search System (Production RAG)](01-enterprise-search-rag/) | Hybrid retrieval, reranking, enforced citations, ACLs, evals (context recall/precision), p95/p99 latency | ✅ Done |
+| 01b | [Enterprise Search RAG (2nd approach)](01-enterprise-search-rag-2ndApproach/) | Chunking, Chroma/FAISS, hybrid retrieval, reranking, citations, recall/precision, latency experiments | 🧪 Prototype |
 | 02 | _coming next_ | | ⏳ |
 | 03 | _coming next_ | | ⏳ |
 | 04 | _coming next_ | | ⏳ |

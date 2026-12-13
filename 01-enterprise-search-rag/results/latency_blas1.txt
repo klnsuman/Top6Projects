@@ -1,0 +1,7 @@
+requests=500 concurrency=8 throughput=1943.5 req/s
+end-to-end   p50=2.5ms  p95=12.56ms  p99=21.48ms
+  bm25_ms        p50=    0.01  p95=    0.03  p99=    0.03
+  dense_ms       p50=    2.07  p95=   12.12  p99=   21.05
+  fusion_ms      p50=    0.01  p95=    0.01  p99=    0.02
+  generate_ms    p50=    0.11  p95=    0.13  p99=    0.14
+  rerank_ms      p50=    0.27  p95=    0.33  p99=    0.35

@@ -1,0 +1,7 @@
+# core (runs fully offline: hashing embedder + BM25 + lexical reranker + extractive answers)
+numpy>=1.24
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.0
+pytest>=8.0
+httpx>=0.27            # FastAPI TestClient

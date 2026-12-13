@@ -1,0 +1,25 @@
+{"id": "q00", "q": "How do I request VPN access?", "gold": ["conf-vpn"], "answer": "ticket IT Jira label vpn-access manager approve", "tags": ["lookup"]}
+{"id": "q01", "q": "What port does the VPN gateway use?", "gold": ["conf-vpn"], "answer": "51820", "tags": ["lookup"]}
+{"id": "q02", "q": "When do contractor VPN accounts expire?", "gold": ["jira-it-882"], "answer": "90 days", "tags": ["lookup"]}
+{"id": "q03", "q": "What was the root cause of OPS-1423?", "gold": ["jira-ops-1423"], "answer": "fraud-check synchronous no timeout", "tags": ["exact_id"]}
+{"id": "q04", "q": "How was the checkout p99 latency spike fixed?", "gold": ["jira-ops-1423"], "answer": "async 150ms timeout circuit breaker", "tags": ["lookup"]}
+{"id": "q05", "q": "What timeout rule applies to outbound calls from checkout?", "gold": ["slack-eng-1"], "answer": "under 200ms", "tags": ["lookup"]}
+{"id": "q06", "q": "My laptop keeps overheating, how do I get a replacement?", "gold": ["conf-laptop", "slack-it-1"], "answer": "ServiceDesk Hardware", "tags": ["paraphrase"]}
+{"id": "q07", "q": "How often are laptops refreshed?", "gold": ["conf-laptop"], "answer": "three years", "tags": ["lookup"]}
+{"id": "q08", "q": "How many PTO days do full-time employees get?", "gold": ["email-pto-2025"], "answer": "20 days", "tags": ["conflict"]}
+{"id": "q09", "q": "How many unused vacation days can I carry over?", "gold": ["email-pto-2025"], "answer": "10 days", "tags": ["conflict", "paraphrase"]}
+{"id": "q10", "q": "How fast must the primary on-call acknowledge a page?", "gold": ["conf-oncall"], "answer": "5 minutes", "tags": ["lookup"]}
+{"id": "q11", "q": "When is the postmortem due after a Sev-1 incident?", "gold": ["conf-oncall"], "answer": "5 business days", "tags": ["lookup"]}
+{"id": "q12", "q": "Can I deploy to production on Friday afternoon?", "gold": ["conf-deploy"], "answer": "frozen Fridays after 2pm", "tags": ["paraphrase"]}
+{"id": "q13", "q": "When does the December code freeze start and end?", "gold": ["slack-deploys-1"], "answer": "December 15 January 5", "tags": ["lookup"]}
+{"id": "q14", "q": "Who must approve a hotfix during the code freeze?", "gold": ["slack-deploys-1"], "answer": "director on-call SRE", "tags": ["lookup"]}
+{"id": "q15", "q": "What is the daily meal limit when travelling?", "gold": ["conf-expense"], "answer": "75 USD", "tags": ["lookup"]}
+{"id": "q16", "q": "When does the SAML signing certificate expire?", "gold": ["jira-sec-77"], "answer": "2025-11-30", "tags": ["exact_id"]}
+{"id": "q17", "q": "How was the DATA-310 ETL out of memory error fixed?", "gold": ["jira-data-310"], "answer": "executor memory 8g repartitioned 400", "tags": ["exact_id"]}
+{"id": "q18", "q": "How long are customer logs kept?", "gold": ["conf-data-retention"], "answer": "90 days", "tags": ["lookup"]}
+{"id": "q19", "q": "What is the 401k match?", "gold": ["email-benefits"], "answer": "4 percent", "tags": ["lookup"]}
+{"id": "q20", "q": "How do I report a phishing email?", "gold": ["email-sec-phish"], "answer": "Report Phish button", "tags": ["lookup"]}
+{"id": "q21", "q": "Checkout latency incident: what was the cause and what new timeout rule came out of it?", "gold": ["jira-ops-1423", "slack-eng-1"], "answer": "fraud-check 200ms", "tags": ["multi_hop"]}
+{"id": "q22", "q": "What is the salary band for a Senior Software Engineer?", "gold": ["conf-salary-bands"], "answer": "185,000 225,000", "tags": ["acl"], "user_groups": ["hr"]}
+{"id": "q23", "q": "What is the salary band for a Senior Software Engineer?", "gold": [], "answer": "", "tags": ["acl", "unanswerable"], "user_groups": ["eng"]}
+{"id": "q24", "q": "What is the company's parental leave policy?", "gold": [], "answer": "", "tags": ["unanswerable"]}

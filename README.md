@@ -1,0 +1,35 @@
+# Top 6 Projects: Agentic AI / LLM Engineering Portfolio
+
+Six production-style projects, each with runnable code, architecture diagrams, measured results, and an
+interview Q&A that links every answer to the code that implements it.
+
+| # | Project | What it proves | Status |
+|---|---|---|---|
+| 01 | [Enterprise Search System (Production RAG)](01-enterprise-search-rag/) | Hybrid retrieval, reranking, enforced citations, ACLs, evals (context recall/precision), p95/p99 latency | ✅ Done |
+| 02 | _coming next_ | | ⏳ |
+| 03 | _coming next_ | | ⏳ |
+| 04 | _coming next_ | | ⏳ |
+| 05 | _coming next_ | | ⏳ |
+| 06 | _coming next_ | | ⏳ |
+
+## How each project is laid out
+
+```text
+NN-project-name/
+  README.md              what it does, results table, quick start, resume bullets
+  docs/ARCHITECTURE.md   Mermaid flow diagrams (render directly on GitHub)
+  docs/INTERVIEW_QA.md   interview questions -> spoken answer -> link to the exact code lines
+  src/                   the implementation
+  evals/                 metrics + experiment scripts
+  results/               committed experiment outputs
+  tests/                 pytest, run in CI
+```
+
+## Start here
+
+```bash
+cd 01-enterprise-search-rag
+pip install -r requirements.txt
+make data test eval
+make ask Q="What was the root cause of OPS-1423?"
+```

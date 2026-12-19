@@ -1,0 +1,59 @@
+{
+  "data": "synthetic",
+  "model": "qwen3:4b",
+  "prior": "lexical",
+  "charts": 20,
+  "full_code": {
+    "charts": 20,
+    "tp": 40,
+    "fp": 12,
+    "fn": 15,
+    "micro_p": 0.769,
+    "micro_r": 0.727,
+    "micro_f1": 0.748,
+    "macro_f1": 0.724
+  },
+  "category_3char": {
+    "charts": 20,
+    "tp": 43,
+    "fp": 9,
+    "fn": 11,
+    "micro_p": 0.827,
+    "micro_r": 0.796,
+    "micro_f1": 0.811,
+    "macro_f1": 0.736
+  },
+  "auto_finalize_rate": 0.1,
+  "auto_finalized_exact_match": 2,
+  "auto_finalized_precision": 1.0,
+  "precision_by_source": {
+    "cascade": 0.95,
+    "rule": 1.0,
+    "navigator": 0.633
+  },
+  "repairs": 31,
+  "llm": {
+    "extractor": {
+      "calls": 20,
+      "latency_s": 148.21,
+      "prompt_tokens": 7167,
+      "output_tokens": 2634,
+      "failed": 0
+    },
+    "navigator": {
+      "calls": 65,
+      "latency_s": 111.45,
+      "prompt_tokens": 25612,
+      "output_tokens": 969,
+      "failed": 0
+    },
+    "critic": {
+      "calls": 60,
+      "latency_s": 578.1,
+      "prompt_tokens": 12155,
+      "output_tokens": 9121,
+      "failed": 3
+    }
+  },
+  "wall_s": 840.0
+}

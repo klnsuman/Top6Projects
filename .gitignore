@@ -10,3 +10,9 @@ venv/
 **/third_party/
 **/traces/
 **/*.egg-info/
+# project 03: licensed / credentialed data and anything derived from real MIMIC notes never enters git
+**/data/raw/
+**/data/processed/
+**/data/mimic/
+**/results/mimic*/
+**/runs/

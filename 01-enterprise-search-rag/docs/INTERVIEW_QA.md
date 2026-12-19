@@ -106,8 +106,10 @@ behind one interface. I normalize vectors so inner product equals cosine similar
 **Say this:** "Enterprise queries mix two kinds of need. Exact tokens like ticket IDs, error codes and product names are
 where BM25 is strong and embeddings are weak. Paraphrases like 'my laptop is overheating, how do I get a new one' are where
 embeddings are strong and BM25 misses. Hybrid gets both. In my grid, hybrid + rerank had the best recall and precision
-together. On this small synthetic set, BM25 alone was already strong, and I'd say that openly: it's a property
-of the data, and why you measure instead of assuming."
+together. On the real EnterpriseRAG-Bench subset, BM25 alone (recall 0.71) actually beat dense-only retrieval
+(0.61–0.66) even with BGE, because internal jargon and IDs are exact strings that general embedders don't know.
+Hybrid edged ahead (0.72). The leaderboard's own baselines agree on the same questions: BM25 0.76 vs
+text-embedding-3-large 0.65. That's why you measure instead of assuming."
 
 **Show this:** [BM25 from scratch](../src/esearch/bm25.py#L15-L46) · [tokenizer that keeps `OPS-1423` whole](../src/esearch/text.py#L12-L30)
 
@@ -253,8 +255,20 @@ Jira, reads the ticket, and searches Slack for the follow-up. Keep the same cita
 the number of tool calls, and evaluate with the same labelled set, so you can *prove* the agent beats one-shot RAG
 before paying for the extra latency."
 
+### Q21b. What dataset did you evaluate on?
+**Say this:** "Two. A small synthetic corpus I built for tests and fast experiments, including ACL cases the benchmark
+doesn't have. And the official EnterpriseRAG-Bench from Onyx: I used the Confluence and Jira subset, which is 11k real
+benchmark docs and the 130 official questions answerable from those sources. Recall at top-5 was 0.72. I also scored
+12 leaderboard systems' published answers on those same questions. They searched the full 512k corpus, so it's not a
+fair ranking, but it puts my numbers in context: close to the BM25 baseline, about 25 points behind the agentic leaders."
+
+**Show this:** [converter](../data/convert_erb.py) · [results](../results/erb_bench_bge/experiments.md) · [leaderboard comparison](../evals/compare_leaderboard.py)
+
 ### Q22. What would you do differently with more time?
-**Say this:** "Run the grid on a real enterprise benchmark with BGE and a cross-encoder. Replace lexical support with
+**Say this:** "I already ran it on a real benchmark subset, and the gaps are clear: multi-document questions
+(completeness recall 0.37) and refusing when info isn't there. So next: a cross-encoder reranker, then an agentic
+retrieval loop (query rewriting, repeated search, an 'enough evidence?' check), measured against the same 130 questions
+where the top agentic leaderboard system reaches 0.98 recall. Replace lexical support with
 an NLI faithfulness check. Mark superseded docs during ingestion to fix the conflict slice. Add online feedback
 (thumbs up/down) linked to the retrieved chunk IDs, to mine hard negatives for fine-tuning."
 

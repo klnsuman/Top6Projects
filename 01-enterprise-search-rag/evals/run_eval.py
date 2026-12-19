@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import math
+import time
 import sys
 from pathlib import Path
 
@@ -70,27 +71,30 @@ def main():
     ap.add_argument("--chunk-size", type=int, default=120)
     ap.add_argument("--top-k", type=int, default=5)
     ap.add_argument("--repeat", type=int, default=3, help="repeat QA set to stabilise latency percentiles")
+    ap.add_argument("--out", default=str(ROOT / "results"), help="where to write the markdown tables")
     args = ap.parse_args()
 
     docs = load_corpus(Path(args.data) / "corpus.jsonl")
     qa = load_qa(Path(args.data) / "qa.jsonl")
-    out_dir = ROOT / "results"
-    out_dir.mkdir(exist_ok=True)
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     header = ["chunker", "embedder", "mode", "reranker", "ctx_recall", "ctx_precision", "MRR", "nDCG@5",
               "answer_kw", "cite_prec", "refusal_ok", "p50_ms", "p95_ms", "p99_ms"]
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     results = []
     for chunker, emb, mode, rr in itertools.product(args.chunkers, args.embedders, args.modes, args.rerankers):
+        t0 = time.perf_counter()
         s = Settings(chunker=chunker, embedder=emb, retrieval_mode=mode, reranker=rr,
                      generator=args.generator, chunk_size=args.chunk_size, top_k=args.top_k)
         engine = SearchEngine(s).index(docs)
+        index_s = time.perf_counter() - t0
         rows = [r for _ in range(args.repeat) for r in evaluate(engine, qa)]
         m = summarize(rows)
         results.append(((chunker, emb, mode, rr), m, rows))
         lines.append("| " + " | ".join([chunker, emb, mode, rr] + [fmt(m[k]) for k in
                      ("recall", "precision", "mrr", "ndcg", "answer", "cite_prec", "refusal_ok", "p50", "p95", "p99")]) + " |")
-        print(lines[-1])
+        print(lines[-1], f"(index {index_s:.0f}s)", flush=True)
 
     (out_dir / "experiments.md").write_text(
         f"# Experiment grid ({len(docs)} docs, {len(qa)} questions, generator={args.generator})\n\n"

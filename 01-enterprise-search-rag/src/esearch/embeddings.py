@@ -58,8 +58,16 @@ class SentenceTransformerEmbedder(Embedder):
         self.prefix = self.QUERY_PREFIX if "bge" in model_name.lower() else ""
 
     def embed_documents(self, texts: List[str]) -> np.ndarray:
-        return self.model.encode(texts, batch_size=64, normalize_embeddings=True,
-                                 convert_to_numpy=True).astype(np.float32)
+        # Content-hash cache: re-indexing only pays for chunks whose text changed
+        # (same idea as incremental re-embedding in a production ingest job).
+        cache = self.__dict__.setdefault("_cache", {})
+        keys = [hashlib.sha1(t.encode()).hexdigest() for t in texts]
+        missing = [i for i, k in enumerate(keys) if k not in cache]
+        if missing:
+            vecs = self.model.encode([texts[i] for i in missing], batch_size=64, normalize_embeddings=True,
+                                     convert_to_numpy=True).astype(np.float32)
+            cache.update(zip((keys[i] for i in missing), vecs))
+        return np.stack([cache[k] for k in keys]) if keys else np.zeros((0, self.dim), np.float32)
 
     def embed_query(self, text: str) -> np.ndarray:
         return self._cached_query(text)
@@ -69,6 +77,7 @@ class SentenceTransformerEmbedder(Embedder):
         return self.embed_documents([self.prefix + text])[0]
 
 
+@lru_cache(maxsize=4)  # one loaded model (and its embedding cache) per name per process
 def make_embedder(name: str) -> Embedder:
     if name == "hashing":
         return HashingEmbedder()

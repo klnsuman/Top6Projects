@@ -19,7 +19,9 @@ class NumpyStore:
         self.matrix = vectors if self.matrix.size == 0 else np.vstack([self.matrix, vectors])
 
     def search(self, query: np.ndarray, k: int) -> List[Tuple[int, float]]:
-        sims = self.matrix @ query
+        # numpy 2.0 + macOS Accelerate raises spurious FP warnings on large matmuls (output is fine).
+        with np.errstate(all="ignore"):
+            sims = self.matrix @ query
         k = min(k, len(sims))
         top = np.argpartition(-sims, k - 1)[:k]          # O(n) partial sort, then sort only k
         top = top[np.argsort(-sims[top])]

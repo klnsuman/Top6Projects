@@ -11,7 +11,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from ccoder.icd import ICD10CM
+from ccoder.icd import ICD10CM, parse_refs
 from ccoder.mimic import load_codes
 from ccoder.rules import GuidelineEngine
 from ccoder.schema import Candidate, Note
@@ -42,8 +42,21 @@ def main():
                 examples.setdefault(k, {"hadm": "demo", "code": c.code, "rule": c.rules[-1] if c.rules else ""})
                 if k == "invalid":
                     invalid[c.code] += 1
-        hard = flags - {"specificity"}
+        hard = flags - {"specificity", "symptom_with_dx"}   # soft: questions for the Critic, not errors
         clean += not hard
+    # what a strict, mandatory reading of every 'use additional code' note would do to accepted human coding
+    strict, strict_adm = 0, 0
+    for codes in adm.values():
+        hit = 0
+        for c in codes:
+            if not icd.is_billable(c)[0]:
+                continue
+            for n in icd.notes(c, "useAdditionalCode"):
+                refs = parse_refs(n)
+                if refs and not any(r.covers(o) for o in codes if o != c for r in refs):
+                    hit += 1
+        strict += hit
+        strict_adm += hit > 0
     res = {
         "admissions": len(adm), "codes": total,
         "codes_invalid_in_fy2027": sum(invalid.values()),
@@ -52,6 +65,8 @@ def main():
         "admissions_where_combination_rules_rewrote_codes": combos,
         "admissions_with_no_hard_flag": clean,
         "flag_counts": dict(fired),
+        "strict_use_additional_code_unsatisfied": strict,
+        "admissions_failing_strict_use_additional_code": strict_adm,
         "example_per_flag": examples,
     }
     out = ROOT / "results/rules_on_mimic_demo.json"

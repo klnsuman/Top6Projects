@@ -50,10 +50,13 @@
   "flag_counts": {
     "invalid": 105,
     "specificity": 668,
+    "symptom_with_dx": 137,
     "excludes1": 22,
     "missing_etiology": 20,
     "missing_companion": 1
   },
+  "strict_use_additional_code_unsatisfied": 1470,
+  "admissions_failing_strict_use_additional_code": 115,
   "example_per_flag": {
     "invalid": {
       "hadm": "demo",
@@ -65,10 +68,15 @@
       "code": "D69.6",
       "rule": "R-SPEC: unspecified code; check the record for more detail [I.A.9.b 'Unspecified' codes / I.B.2 Level of detail]"
     },
+    "symptom_with_dx": {
+      "hadm": "demo",
+      "code": "R09.02",
+      "rule": "R-SYMPTOM: symptom code alongside definitive diagnoses ['I25.10', 'J81.0', 'I95.9', 'K51.90']; report only if not routinely part of them [I.B.5 Conditions that are an integral part of a disease process]"
+    },
     "excludes1": {
       "hadm": "demo",
       "code": "R57.1",
-      "rule": "R-EXCL1: R57.1 and T81.19XA cannot be reported together: 'postprocedural shock (T81.1-)' [I.A.12.a Excludes1]"
+      "rule": "R-SYMPTOM: symptom code alongside definitive diagnoses ['K74.69', 'K76.7', 'J96.00', 'A41.51']; report only if not routinely part of them [I.B.5 Conditions that are an integral part of a disease process]"
     },
     "missing_etiology": {
       "hadm": "demo",

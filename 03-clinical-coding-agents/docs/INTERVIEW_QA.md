@@ -187,3 +187,22 @@ and the coverage check much stronger. Two: principal diagnosis selection under S
 reason for admission, not just the first listed code. Three: map pre-FY2027 MIMIC gold codes forward with the
 CMS GEMs before scoring. Four: calibrate the arbiter's confidence against measured precision, and report
 review-queue size vs. precision as a curve."
+
+### Q16. Do you use the inclusion / exclusion notes, or only a few hand-written rules?
+**Say this:** "All of them are parsed from the CDC XML: 2,581 Excludes1, 1,092 Excludes2, 361 code-first,
+793 use-additional-code, 326 code-also and 6,838 inclusion terms, inherited down the tree. How each is
+enforced differs:
+- Excludes1 is a conflict check over code ranges.
+- Excludes2 is deliberately not enforced, because both codes may be reported together.
+- Inclusion terms feed search and grounding.
+- For use-additional-code I measured before deciding. A strict reading fails 115 of 123 human-coded MIMIC
+  admissions, because most notes are 'if applicable' lists.
+
+So mandatory pairs from the guidelines are hard rules, and the rest fire only when the concept is written in
+the chart but not coded. That caught insulin and dialysis status the hand-written rules missed, with one false
+alarm in 20 gold charts."
+
+**Show this:** [`rules.py`](../src/ccoder/rules.py) `_companions`, `_documented_additional` · [`icd.py`](../src/ccoder/icd.py) `NOTE_KINDS`, `notes` · [`rules_on_mimic_demo.py`](../evals/rules_on_mimic_demo.py) · test `test_documented_additional_code_fires_only_when_concept_is_in_the_note`
+
+**Follow-up traps:** *"What isn't covered?"* → "The chapter-specific guidelines: sepsis sequencing, pregnancy,
+neoplasms, injury sequencing. Also principal-diagnosis selection under Section II. Those are the next rule layer."

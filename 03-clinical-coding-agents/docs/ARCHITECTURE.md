@@ -103,6 +103,8 @@ and a long excerpt, qwen3:4b answered "none of these fit" when J18.9 was option 
 | R-COMBO-HTN | I10 + CKD → I12.9 / I12.0; I10 + HF → I11.0; I10 + HF + CKD → I13.0 / I13.2 | I.C.9.a.1–3 | rewrite |
 | — unless | "not related / unrelated / not due to" near the finding | I.C.9.a.2 | no rewrite |
 | R-ADDL | E11.22 / I12 / I13 need N18.x; I11.0 / I13.0 / I13.2 need I50.x | tabular "use additional code" | repair (companion) |
+| R-ADDL-DOC | any of the 793 "use additional code" / 326 "code also" notes whose concept is **written in the note** but not coded (e.g. E11.9 + "on insulin" → Z79.4; ESRD + "hemodialysis" → Z99.2) | tabular notes | repair (companion) |
+| — not enforced | Excludes2 (both codes may be reported together) | I.A.12.b | none, by design |
 | R-EXCL1 | both codes reported despite an Excludes1 note, via code ranges | I.A.12.a | Critic picks one |
 | R-MANIF | manifestation / "code first" without its etiology code | I.A.13 | review |
 | R-SPEC | "unspecified" code → is more detail documented? | I.A.9.b, I.B.2 | Critic |

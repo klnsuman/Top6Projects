@@ -14,7 +14,7 @@ import re
 from typing import Dict, List, Optional, Tuple
 
 from .agents.supervisor import grounding_overlap
-from .icd import ICD10CM, parse_refs
+from .icd import ICD10CM, parse_refs, stem, tokens
 from .schema import Candidate, Finding, Note
 
 CIT = {
@@ -30,6 +30,9 @@ CIT = {
     "spec": "I.A.9.b 'Unspecified' codes / I.B.2 Level of detail",
     "symptom": "I.B.5 Conditions that are an integral part of a disease process",
 }
+# words in 'use additional code' notes that say nothing about the clinical concept itself
+NOTE_FILLER = {"code", "codes", "identify", "use", "additional", "applicable", "any", "associated", "known", "using",
+               "if", "such", "condition", "conditions", "disease", "diseases", "status", "underlying", "type", "specific"}
 UNRELATED = re.compile(r"\b(not related|unrelated|not due to|not secondary to)\b", re.I)
 
 
@@ -56,6 +59,7 @@ class GuidelineEngine:
         self._validity(cands)
         cands = self._combinations(note, cands, findings)
         self._companions(cands)
+        self._documented_additional(note, cands)
         self._excludes1(cands)
         self._manifestation(cands)
         self._specificity_and_grounding(cands, findings)
@@ -131,6 +135,38 @@ class GuidelineEngine:
                 if c.code.startswith(owners) and not _has(cands, (pref.replace(".", ""),)):
                     c.flags.append(f"missing_companion:{pref}")
                     c.rules.append(f"R-ADDL: {c.code} requires an additional code for the {what} ({pref}) [{CIT['addl']}]")
+
+    def _documented_additional(self, note: Note, cands):
+        """Generic, data-driven R-ADDL over all 'use additional code' (793) and 'code also' (326) notes.
+
+        Most of these notes are 'if applicable' lists of alternatives (I25.10 lists five tobacco codes), so
+        enforcing them as mandatory fired 1,470 times on 2,313 human-coded MIMIC demo codes. The rule only fires
+        when the concept the note names is written in this chart and nothing on the chart codes it."""
+        if not note.text:
+            return
+        words = {stem(t) for t in tokens(note.text)}
+        codes = [c.code for c in cands if "invalid" not in c.flags]
+        raised = {x.split(":")[1] for c in cands for x in c.flags if x.startswith("missing_companion")}
+        for c in cands:
+            if "invalid" in c.flags:
+                continue
+            for kind in ("useAdditionalCode", "codeAlso"):
+                for n in self.icd.notes(c.code, kind):
+                    refs = parse_refs(n)
+                    if not refs or any(r.covers(o) for o in codes if o != c.code for r in refs):
+                        continue
+                    concept = re.sub(r"\([^)]*\)", " ", n)
+                    want = {stem(t) for t in tokens(concept) if t not in NOTE_FILLER and not t[:1].isdigit()}
+                    if not want or not want <= words:
+                        continue
+                    cat = refs[0].lo.replace(".", "")[:3]
+                    if cat in raised:
+                        continue
+                    raised.add(cat)
+                    what = " ".join(t for t in tokens(concept) if t not in NOTE_FILLER)
+                    c.flags.append(f"missing_companion:{cat}:{what}")
+                    c.rules.append(f"R-ADDL-DOC: '{n}' is documented in the note but not coded "
+                                   f"[{CIT['addl'] if kind == 'useAdditionalCode' else 'Tabular code also note'}]")
 
     def _excludes1(self, cands):
         live = [c for c in cands if "invalid" not in c.flags]

@@ -94,11 +94,29 @@ What the errors show. Honest reading: synthetic notes I wrote are an integration
 | Excludes1 pairs reported together | 22 flags (some are allowed exceptions, so Excludes1 goes to the Critic, never auto-reject) |
 | "Code first" / manifestation without its etiology | 20 |
 | Admissions with no hard flag | 51 / 123 |
+| *Strict* reading of all 793 "use additional code" notes | **1,470 unsatisfied notes, failing 115 / 123 admissions**, so they can't be mandatory (see below) |
 
 Takeaway: you cannot score a 2008–2019 dataset against a 2027 code set without mapping, and an Excludes1
 rule that auto-rejected would fire on accepted human coding. Both shaped the design.
 
-### 3. What the first live run changed
+### 3. Data-driven "use additional code" rule: measure first, then decide its strength
+
+All 793 *use additional code* and 326 *code also* notes are parsed from the FY2027 tabular list. A strict reading
+("every note must be satisfied") fires on 115 of 123 accepted human-coded MIMIC admissions, because most
+notes are "if applicable" lists of alternatives (I25.10 lists five tobacco codes). So the rule has two strengths
+([`rules.py`](src/ccoder/rules.py)):
+
+- **Hard (`R-ADDL`):** guideline-mandated companions: E11.22 / I12 / I13 need N18.x; I11.0 / I13 need I50.x.
+- **Documented (`R-ADDL-DOC`):** a generic note fires only when the concept it names is *written in this chart*
+  and nothing on the chart codes it. The Arbiter then sends a targeted companion repair to the Navigator.
+
+Checked without an LLM on the 20 synthetic notes:
+- Removing a code from a gold chart and seeing whether it's re-detected: 8 detections. The generic notes add
+  2 the hand-written rule can't catch: Z79.4 insulin and Z99.2 dialysis.
+- False alarms on complete gold charts: 1 of 20. In s09, "insulin drip then transitioned to oral agents" is a
+  real I.C.4.a.3 judgement call (temporary insulin isn't coded), so review is the right outcome.
+
+### 4. What the first live run changed
 
 All 51 offline tests passed before the first live run, and the first live run was still bad: 4+ minutes
 per note and wrong codes. Every fix below came from reading the audit trail, and each has a regression test:
@@ -145,7 +163,7 @@ src/ccoder/
   pipeline.py       orchestration, coverage check, final rules pass, sequencing, audit
   mimic.py          MIMIC-IV-Note + diagnoses_icd loader, subject-level split
 evals/              run_eval.py, metrics.py, rules_on_mimic_demo.py, train_prior.py
-tests/              52 offline tests (scripted model + real FY2027 code set)
+tests/              54 offline tests (scripted model + real FY2027 code set)
 ```
 
 ## Resume bullets

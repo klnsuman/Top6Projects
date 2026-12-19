@@ -149,3 +149,11 @@ def test_navigated_code_needs_critic_confirmation_before_auto_finalize():
     assert "Q43.4" not in codes(out, "accept") and out["route"] == "human_review"
     asked = [u for a, u in llm.prompts if a == "critic"]
     assert any("M79.662" in u for u in asked) and any("Q43.4" in u for u in asked)   # every navigated code checked
+
+
+def test_documented_companion_is_added_by_repair():
+    findings = [F("End stage renal disease", "end stage renal disease")]
+    targets = {"end stage renal disease": "N18.6", "dialysis": "Z99.2"}
+    res = CodingPipeline(scripted(findings, targets)).run(note("s17"))     # note says "on hemodialysis"
+    assert "Z99.2" in codes(res["result"])
+    assert any(e["event"] == "companion" and e["added"] == "Z99.2" for e in res["audit"].events)

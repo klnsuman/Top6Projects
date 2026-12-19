@@ -113,3 +113,15 @@ def test_cascade_gate_rejects_confident_but_wrong_prior():
     assert cascade == [] and nav == [f]      # index says Z79.01 is better grounded -> navigate
     cascade, _, _ = Supervisor(icd).route(note, [f], [PriorCode("Z79.01", 0.99, "")])
     assert [c.code for c in cascade] == ["Z79.01"]
+
+
+def test_documented_additional_code_fires_only_when_concept_is_in_the_note():
+    with_insulin = Note("t", "Type 2 diabetes. Long term use of insulin.", "inpatient")
+    without = Note("t", "Type 2 diabetes, diet controlled.", "inpatient")
+    flagged = {c.code: c for c in eng.run(with_insulin, [Candidate("E11.9", "")], {})}["E11.9"]
+    assert any(x.startswith("missing_companion:Z79") for x in flagged.flags)
+    assert any("R-ADDL-DOC" in r for r in flagged.rules)
+    quiet = {c.code: c for c in eng.run(without, [Candidate("E11.9", "")], {})}["E11.9"]
+    assert not any(x.startswith("missing_companion") for x in quiet.flags)
+    covered = {c.code: c for c in eng.run(with_insulin, [Candidate("E11.9", ""), Candidate("Z79.4", "")], {})}
+    assert not any(x.startswith("missing_companion") for x in covered["E11.9"].flags)

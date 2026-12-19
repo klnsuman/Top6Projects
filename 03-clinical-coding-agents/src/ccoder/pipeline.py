@@ -122,12 +122,14 @@ class CodingPipeline:
             f = fmap.get(c.fid)
             if c.repair_target == "companion" and f is not None:
                 for flag in [x for x in c.flags if x.startswith("missing_companion")]:
-                    pref = flag.split(":")[1]
-                    what = {"N18": "chronic kidney disease stage", "I50": "heart failure type"}.get(pref, pref)
+                    parts = flag.split(":", 2)
+                    pref = parts[1]
+                    what = parts[2] if len(parts) > 2 else \
+                        {"N18": "chronic kidney disease stage", "I50": "heart failure type"}.get(pref, pref)
                     comp = Finding(f"{f.fid}-{pref}", f.quote, f.start, f"{what} ({f.condition})", "present", query=what)
                     fmap[comp.fid] = comp
                     new = self.navigator.navigate(note, comp, hint=f"find the {what} documented in the note")
-                    if new and new.code.startswith(pref):
+                    if new and new.code.replace(".", "").startswith(pref.replace(".", "")):
                         new.source = "navigator"
                         keep.append(new)
                         audit.log("repair", "companion", owner=c.code, added=new.code)

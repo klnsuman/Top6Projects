@@ -1,0 +1,19 @@
+[project]
+name = "govagent"
+version = "0.1.0"
+description = "Governed multi-turn ReAct agent (Claude) with step-level tracing and HITL sign-off gates, evaluated on tau2-bench"
+requires-python = ">=3.12,<3.14"
+dependencies = ["anthropic>=2.23", "opentelemetry-sdk>=1.30", "opentelemetry-exporter-otlp-proto-http>=1.30"]
+
+[project.scripts]
+govagent-bench = "govagent.bench:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

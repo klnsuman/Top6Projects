@@ -5,3 +5,8 @@ venv/
 .env
 .pytest_cache/
 .DS_Store
+**/data/bench_raw/
+**/data/bench/
+**/third_party/
+**/traces/
+**/*.egg-info/

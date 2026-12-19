@@ -7,7 +7,7 @@ interview Q&A that links every answer to the code that implements it.
 |---|---|---|---|
 | 01 | [Enterprise Search System (Production RAG)](01-enterprise-search-rag/) | Hybrid retrieval, reranking, enforced citations, ACLs, evals (context recall/precision), p95/p99 latency | ✅ Done |
 | 01b | [Enterprise Search RAG (2nd approach)](01-enterprise-search-rag-2ndApproach/) | Chunking, Chroma/FAISS, hybrid retrieval, reranking, citations, recall/precision, latency experiments | 🧪 Prototype |
-| 02 | _coming next_ | | ⏳ |
+| 02 | [Multi-Step Autonomous Agent with Governance (τ²-bench)](02-tau-bench-agent/) | Claude ReAct loop on airline/retail/telecom, HITL sign-off gates for irreversible actions, OpenTelemetry step tracing, pass^k evals | ✅ Built · live runs pending |
 | 03 | _coming next_ | | ⏳ |
 | 04 | _coming next_ | | ⏳ |
 | 05 | _coming next_ | | ⏳ |

@@ -1,0 +1,5 @@
+domain   tasks valid gold writes  allowed false-block env-rejected gold violations  caught  recall
+airline     50                49       48        2.0%       0/0 blocked         39      39  100.0%
+retail      50                76       76        0.0%       1/2 blocked        140     140  100.0%
+telecom     50                46       46        0.0%       0/0 blocked         66      66  100.0%
+  false block airline task 39 cancel_reservation: ['AIR-CANCEL-2: Not eligible for cancellation: booked more than 24h ago, not business, no airline cancellation evidenced, and no insurance-covered (health or weather) reason. Policy: deny the request.']

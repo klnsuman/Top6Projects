@@ -15,6 +15,8 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 from urllib.parse import urlparse
 
+from .confidence import option_probs, summarize
+
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
@@ -64,11 +66,15 @@ class OllamaLLM:
 
     def json(self, agent: str, system: str, user: str, schema: dict) -> Optional[dict]:
         """One structured call. Ollama constrains decoding to `schema`; we still validate keys after."""
+        enums = {k: v["enum"] for k, v in schema.get("properties", {}).items()
+                 if isinstance(v, dict) and v.get("type") == "string" and v.get("enum")}
         body = {"model": self.model, "stream": False, "think": False, "format": schema,
                 "options": {"temperature": 0, "num_ctx": self.num_ctx, "seed": 7,
                             # cap output: schema-constrained decoding can otherwise run on (seen: 4 min on one call)
                             "num_predict": self.max_out.get(agent, 256)},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        if enums:   # choices from a fixed set: also return token probabilities so we can measure confidence
+            body.update({"logprobs": True, "top_logprobs": 20})
         t0 = time.perf_counter()
         req = urllib.request.Request(f"{self.host}/api/chat", data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})
@@ -77,6 +83,14 @@ class OllamaLLM:
                 out = json.loads(r.read())
             parsed = json.loads(out["message"]["content"])
             ok = all(k in parsed for k in schema.get("required", []))
+            if ok and enums and out.get("logprobs"):
+                conf = {}
+                for k, opts in enums.items():
+                    pr = option_probs(out["logprobs"], k, opts)
+                    if pr and parsed.get(k) in pr:
+                        conf[k] = summarize(pr, parsed[k])
+                if conf:
+                    parsed["_conf"] = conf
             self.stats.calls.append(CallRecord(agent, round(time.perf_counter() - t0, 2),
                                                out.get("prompt_eval_count", 0), out.get("eval_count", 0), ok))
             return parsed if ok else None

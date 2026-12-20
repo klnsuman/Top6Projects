@@ -21,6 +21,7 @@ from ccoder.llm import OllamaLLM
 from ccoder.pipeline import CodingPipeline
 from ccoder.schema import Note
 
+from .calibration import load as load_conf, report as conf_report
 from .metrics import category, score
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -93,9 +94,10 @@ def main(argv=None):
         "llm": llm.stats.summary(),
         "wall_s": round(time.time() - t0, 1),
     }
+    summary["calibration"] = conf_report(load_conf(out / "predictions.jsonl"))
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps({k: summary[k] for k in ("full_code", "category_3char", "auto_finalize_rate",
-                                                  "auto_finalized_precision", "precision_by_source")}, indent=2))
+                                                  "auto_finalized_precision", "precision_by_source", "calibration")}, indent=2))
     return summary
 
 

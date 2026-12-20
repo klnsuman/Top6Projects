@@ -206,3 +206,22 @@ alarm in 20 gold charts."
 
 **Follow-up traps:** *"What isn't covered?"* → "The chapter-specific guidelines: sepsis sequencing, pregnancy,
 neoplasms, injury sequencing. Also principal-diagnosis selection under Section II. Those are the next rule layer."
+
+### Q17. Does the LLM know how confident it is? Do you use that?
+**Say this:** "Yes, I measure it rather than ask for it. Asking a model for a 0–100 confidence is badly
+calibrated. Every agent decision here is a choice from a fixed enum, so I read the token log-probabilities,
+drop the tokens the schema forbids, and renormalise over the allowed options. A code's confidence is the
+probability of its path down the tree, times the critic's probability of 'supported'. Then I checked whether it
+deserves trust. On this run ECE was 0.20: codes the 4B model was 99.6% sure of were right only 75% of the time.
+So the confidence floor helps a bit (accepted precision 0.82 → 0.90), but the real fix is to calibrate on held-out
+data and set the floor from a target precision."
+
+**Show this:** [`confidence.py`](../src/ccoder/confidence.py) `option_probs` · [`arbiter.py`](../src/ccoder/arbiter.py) `model_confidence`, `MIN_CONF` · [`calibration.py`](../evals/calibration.py) · test `test_option_probs_renormalises_over_allowed_options_only`
+
+**Follow-up traps:**
+- *"Why not just use the logprob of the first token?"* → "Because Ollama reports probabilities before the
+  schema mask. At position one the raw model wanted to write 'Okay' with p = 0.97. You have to restrict to the
+  tokens that continue an allowed option, and handle options that share a prefix, like J18.9 and J15.7."
+- *"Other methods?"* → "Self-consistency: sample k times and measure agreement. Semantic entropy for free text.
+  P(True) from a verifier prompt. Conformal prediction to return a *set* of codes with a coverage guarantee. On
+  this budget I'd spend self-consistency only on codes below the floor."

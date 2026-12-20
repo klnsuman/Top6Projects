@@ -57,10 +57,10 @@ flowchart LR
 | Micro F1, 3-character category | 0.81 |
 | Exact match per chart | 6 / 20 |
 | Precision by path | rule rewrites **1.00** · cascade **0.95** · navigator 0.63 |
-| Auto-finalized charts | 2 / 20 (10%), both exactly right: precision **1.00** (was 5/20 at 0.75 before the gate fix) |
-| Codes accepted vs. sent to review | 33 accepted at 0.82 precision · 19 in review at 0.68: the routing puts the doubtful codes in front of a human |
-| LLM calls | 20 extractor · 65 navigator · 60 critic (3 failed → routed to review), about 7 small prompts per note |
-| Latency | 42 s per note on average (8–74 s); 14 min total, one worker |
+| Auto-finalized charts | 1 / 20 (5%), exactly right. History: 5/20 at 0.75 precision → 2/20 at 1.00 after the critic gate → 1/20 after the model-confidence floor |
+| Codes accepted vs. sent to review | 21 accepted at **0.90** precision · 31 in review at 0.68 (before the confidence floor: 33 at 0.82 · 19 at 0.68) |
+| LLM calls | 20 extractor · 68 navigator · 61 critic (3 failed → routed to review), about 7 small prompts per note |
+| Latency | 28 s per note on average (9–50 s); 9.3 min total, one worker |
 
 What the errors show. Honest reading: synthetic notes I wrote are an integration test, not a benchmark.
 
@@ -82,7 +82,37 @@ What the errors show. Honest reading: synthetic notes I wrote are an integration
 - **The outpatient rule worked as written:** "Rule out DVT" was dismissed under IV.H (outpatient), and "Possible
   migraine" was not coded.
 
-### 2. Guideline Engine on real human coding: MIMIC-IV demo (`make rules-demo`)
+### 2. How much can you trust the model's own confidence?
+
+Every Navigator and Critic answer is a choice from a JSON-schema enum, so Ollama's token log-probabilities give a
+probability for each allowed option ([`confidence.py`](src/ccoder/confidence.py)). Ollama reports these before the
+schema mask, so tokens the schema forbids are dropped and the rest renormalised. A navigated code's confidence
+is the probability of its whole path, times the Critic's P(supported). Below `CCODER_MIN_CONF` (0.9) a code can't
+be auto-accepted ([`arbiter.py`](src/ccoder/arbiter.py)).
+
+Reliability on the 34 model-scored codes of this run ([`calibration.json`](results/synthetic_qwen3-4b/calibration.json),
+`python -m evals.calibration`):
+
+| Model confidence | Codes | Mean confidence | Actually correct |
+|---|---|---|---|
+| < 0.50 | 2 | 0.44 | 0.00 |
+| 0.50 – 0.80 | 10 | 0.66 | 0.70 |
+| 0.80 – 0.90 | 8 | 0.86 | 0.63 |
+| 0.90 – 0.95 | 2 | 0.92 | 0.50 |
+| 0.95 – 0.99 | 4 | 0.97 | 0.75 |
+| ≥ 0.99 | 8 | 0.996 | **0.75** |
+
+**ECE = 0.20.** qwen3:4b is overconfident: a quarter of the codes it was 99.6% sure about are wrong. In a probe
+before this run it chose I48.91 (*unspecified* AF) with p = 0.97 for a note that said "paroxysmal" (I48.0).
+What the floor did here:
+- It sent 11 codes to review: 4 wrong ones caught (R52, R07.81, R30.0, R05.9) and 7 correct ones held back.
+- Accepted-code precision rose from 0.82 to 0.90. The auto-finalize rate fell to 5%.
+
+Raw confidence is a weak signal on a 4B model and only 34 codes here, so the next step is to fit a calibrator
+(temperature scaling or isotonic regression) on the MIMIC validation split. Then pick the floor for a target
+precision, not by eye.
+
+### 3. Guideline Engine on real human coding: MIMIC-IV demo (`make rules-demo`)
 
 123 admissions and 2,313 ICD-10 codes assigned by professional coders, run through the deterministic rules
 ([`results/rules_on_mimic_demo.json`](results/rules_on_mimic_demo.json), codes only):
@@ -99,7 +129,7 @@ What the errors show. Honest reading: synthetic notes I wrote are an integration
 Takeaway: you cannot score a 2008–2019 dataset against a 2027 code set without mapping, and an Excludes1
 rule that auto-rejected would fire on accepted human coding. Both shaped the design.
 
-### 3. Data-driven "use additional code" rule: measure first, then decide its strength
+### 4. Data-driven "use additional code" rule: measure first, then decide its strength
 
 All 793 *use additional code* and 326 *code also* notes are parsed from the FY2027 tabular list. A strict reading
 ("every note must be satisfied") fires on 115 of 123 accepted human-coded MIMIC admissions, because most
@@ -116,7 +146,7 @@ Checked without an LLM on the 20 synthetic notes:
 - False alarms on complete gold charts: 1 of 20. In s09, "insulin drip then transitioned to oral agents" is a
   real I.C.4.a.3 judgement call (temporary insulin isn't coded), so review is the right outcome.
 
-### 4. What the first live run changed
+### 5. What the first live run changed
 
 All 51 offline tests passed before the first live run, and the first live run was still bad: 4+ minutes
 per note and wrong codes. Every fix below came from reading the audit trail, and each has a regression test:
@@ -152,7 +182,8 @@ echo "Assessment: 1. Essential hypertension. 2. CKD stage 4." | PYTHONPATH=src .
 ```text
 src/ccoder/
   icd.py            ICD-10-CM FY2027 tree: billability, 7th chars, notes, Excludes1 ranges, BM25 index search
-  llm.py            local Ollama client (JSON-schema output) + data-use guard + FakeLLM
+  llm.py            local Ollama client (JSON-schema output, token logprobs) + data-use guard + FakeLLM
+  confidence.py     option probabilities from logprobs under constrained decoding
   agents/extractor.py   findings with grounded quotes; NegEx-style cue override
   agents/prior.py       lexical-index prior; TF-IDF + LogReg prior (train on MIMIC)
   agents/supervisor.py  assertion policy (II.H / III.C / IV.H), cascade gate
@@ -162,8 +193,8 @@ src/ccoder/
   arbiter.py        fixed decision table, typed repair, 2-round budget
   pipeline.py       orchestration, coverage check, final rules pass, sequencing, audit
   mimic.py          MIMIC-IV-Note + diagnoses_icd loader, subject-level split
-evals/              run_eval.py, metrics.py, rules_on_mimic_demo.py, train_prior.py
-tests/              54 offline tests (scripted model + real FY2027 code set)
+evals/              run_eval.py, metrics.py, calibration.py, rules_on_mimic_demo.py, train_prior.py
+tests/              56 offline tests (scripted model + real FY2027 code set)
 ```
 
 ## Resume bullets

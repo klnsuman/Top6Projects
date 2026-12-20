@@ -43,7 +43,7 @@ class HierarchyNavigator:
         return [c for c in results if c is not None]
 
     def _ask(self, note: Note, f: Finding, question: str, options: List[tuple], hint: str,
-             allow_none: bool = False) -> Optional[int]:
+             allow_none: bool = False, steps: Optional[list] = None) -> Optional[int]:
         """options: (key, label). The model answers with a key, constrained by a JSON-schema enum, so it can
         only name a real option. Answering with the code itself worked better than option numbers on qwen3:4b."""
         keys = [k for k, _ in options] + ([NONE] if allow_none else [])
@@ -56,6 +56,8 @@ class HierarchyNavigator:
         schema = {"type": "object", "required": ["code"], "properties": {"code": {"type": "string", "enum": keys}}}
         out = self.llm.json("navigator", SYSTEM, user, schema)
         k = (out or {}).get("code")
+        if steps is not None:   # model confidence for this choice, if the backend gave token probabilities
+            steps.append((out or {}).get("_conf", {}).get("code") or {"choice": k, "p": None})
         if k not in keys or k == NONE:
             return len(options) if k == NONE else None
         return keys.index(k)
@@ -66,7 +68,8 @@ class HierarchyNavigator:
         if not entries:
             return Candidate("", f.fid, [], status="review", reasons=["no index entry found for this finding"])
         opts = [(c, self.icd.desc(c)) for c in entries]
-        i = self._ask(note, f, "Which code best matches the finding?", opts, hint, allow_none=True)
+        steps: List[dict] = []
+        i = self._ask(note, f, "Which code best matches the finding?", opts, hint, allow_none=True, steps=steps)
         path: List[str] = []
         if i is None or i == len(entries):
             return Candidate("", f.fid, [], status="review",
@@ -79,7 +82,7 @@ class HierarchyNavigator:
                 break
             kids = node.children
             j = self._ask(note, f, f"{node.code} {node.desc} is not specific enough to report. Which subcode fits?",
-                          [(k, self.icd.desc(k)) for k in kids], hint)
+                          [(k, self.icd.desc(k)) for k in kids], hint, steps=steps)
             if j is None:   # fall back to the 'unspecified' child, and say so
                 k = self.icd.unspecified_child(node.code)
                 if not k:
@@ -94,9 +97,16 @@ class HierarchyNavigator:
         if seven:
             chars = sorted(seven)
             j = self._ask(note, f, f"{code} needs a 7th character (encounter type / episode):",
-                          [(ch, seven[ch]) for ch in chars], hint)
+                          [(ch, seven[ch]) for ch in chars], hint, steps=steps)
             ch = chars[j] if j is not None else ("A" if "A" in seven else chars[0])
             code = (code.replace(".", "").ljust(6, "X") + ch)
             code = f"{code[:3]}.{code[3:]}"
             path.append(code)
-        return Candidate(code, f.fid, path, "navigator", reasons=[f"navigated: {' > '.join(path)}"])
+        ps = [st["p"] for st in steps if st.get("p") is not None]
+        conf = None
+        if ps and len(ps) == len(steps):            # every choice scored: path probability = product
+            conf = 1.0
+            for q in ps:
+                conf *= q
+        return Candidate(code, f.fid, path, "navigator", reasons=[f"navigated: {' > '.join(path)}"],
+                         llm_conf=None if conf is None else round(conf, 4), llm_steps=steps)

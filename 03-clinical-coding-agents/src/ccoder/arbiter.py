@@ -4,23 +4,41 @@ an auditor reads to understand why a code was accepted, so it must be the same e
 Inputs per code: Guideline Engine flags, Critic verdict, source (cascade / navigator / rule), repair round.
 Outputs: accept | review | reject | repair(navigator | extractor | companion), a confidence, and a reason.
 
-Confidence is a documented score, not a probability: it ranks codes for the review queue and is calibrated
-against measured precision in evals (see evals/run_eval.py), never shown as "x% correct".
+Confidence. When the model backend returns token probabilities (local Ollama does), a navigated code's
+confidence is the model's probability of the path it chose (product over each choice, renormalised over the
+allowed options - see confidence.py), times the Critic's probability of "supported" when the Critic checked it.
+A code whose model confidence is below MIN_CONF is never auto-accepted: it goes to review. Without token
+probabilities (scripted tests) it falls back to fixed per-source scores. Raw model probabilities are
+overconfident until calibrated: evals/calibration.py reports the reliability table that justifies MIN_CONF.
 """
 from __future__ import annotations
 
+import os
 from typing import Dict, List
 
 from .schema import Candidate, Finding
 
 BASE = {"rule": 0.95, "cascade": 0.9, "navigator": 0.85}
 MAX_ROUNDS = 2
+MIN_CONF = float(os.getenv("CCODER_MIN_CONF", "0.9"))   # auto-accept floor for model-confidence-scored codes
+
+
+def model_confidence(c: Candidate):
+    """Model probability that this code is right, or None when the backend gave no token probabilities."""
+    if c.llm_conf is None:
+        return None
+    p = c.llm_conf
+    crit = c.critic or {}
+    if crit.get("code") == c.code and crit.get("verdict") == "supported" and crit.get("p") is not None:
+        p *= crit["p"]
+    return round(p, 4)
 
 
 def decide(c: Candidate, f: Finding, rnd: int) -> Candidate:
     can_repair = rnd < MAX_ROUNDS
     flags, crit = c.flags, c.critic or {}
-    conf = BASE.get(c.source, 0.8) if c.source != "cascade" else max(c.confidence, 0.5)
+    mp = model_confidence(c)
+    conf = mp if mp is not None else (BASE.get(c.source, 0.8) if c.source != "cascade" else max(c.confidence, 0.5))
     if any("fallback" in p for p in c.path):
         conf -= 0.2
 
@@ -59,12 +77,14 @@ def decide(c: Candidate, f: Finding, rnd: int) -> Candidate:
             else out("review", "critic still finds the code unsupported", conf_=conf - 0.4)
     if missing or any(x == "missing_etiology" for x in flags):
         return out("review", "a required companion/etiology code is still missing", conf_=conf - 0.3)
+    if mp is not None and mp < MIN_CONF and (c.settled == "accept" or verdict == "supported"):
+        return out("review", f"model confidence {mp:.2f} below the auto-accept floor {MIN_CONF}")
     if c.settled == "accept":
         return out("accept", "all guideline checks passed")
     if verdict == "supported":
-        return out("accept", f"critic: supported ({crit.get('rationale', '')})", conf_=conf - 0.1)
+        return out("accept", f"critic: supported ({crit.get('rationale', '')})", conf_=conf if mp is not None else conf - 0.1)
     if excl and crit.get("keep"):
-        return out("accept", "kept over its Excludes1 conflict by the critic", conf_=conf - 0.1)
+        return out("accept", "kept over its Excludes1 conflict by the critic", conf_=conf if mp is not None else conf - 0.1)
     return out("review", f"unsettled ({', '.join(flags)}) and no decisive critic verdict", conf_=conf - 0.3)
 
 

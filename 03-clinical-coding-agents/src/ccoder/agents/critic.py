@@ -51,10 +51,11 @@ class EvidenceCritic:
                         f"second: {o.code} {self.icd.desc(o.code)} (evidence: \"{fo.quote if fo else ''}\")\n"
                         f"Note excerpt: ...{excerpt}...\nWhich one does the documentation support?")
                 out = self.llm.json("critic", SYSTEM, user, PAIR) or {"keep": "unclear", "rationale": "no answer"}
+                kp = out.get("_conf", {}).get("keep", {}).get("p")
                 for x, keep in ((c, "first"), (o, "second")):
                     x.critic = {**(x.critic or {}), "code": x.code, "excludes1_with": (o if x is c else c).code,
                                 "keep": out["keep"] == keep, "unclear": out["keep"] == "unclear",
-                                "rationale": out.get("rationale", "")}
+                                "rationale": out.get("rationale", ""), "p": kp}
             other_flags = [x for x in c.flags if not x.startswith(("excludes1:", "invalid", "missing_"))]
             if not other_flags:
                 continue
@@ -74,4 +75,5 @@ class EvidenceCritic:
             user = (f"Code: {c.code} {self.icd.desc(c.code)}\nEvidence: \"{f.quote if f else ''}\"\n"
                     f"Note excerpt: ...{excerpt}...\n" + "\n".join(ask))
             out = self.llm.json("critic", SYSTEM, user, SCHEMA) or {"verdict": "unclear", "rationale": "no answer"}
-            c.critic = {**(c.critic or {}), **out, "code": c.code}
+            vc = out.pop("_conf", {}).get("verdict", {})
+            c.critic = {**(c.critic or {}), **out, "code": c.code, "p": vc.get("p"), "margin": vc.get("margin")}

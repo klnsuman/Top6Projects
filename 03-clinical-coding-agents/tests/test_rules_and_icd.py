@@ -125,3 +125,32 @@ def test_documented_additional_code_fires_only_when_concept_is_in_the_note():
     assert not any(x.startswith("missing_companion") for x in quiet.flags)
     covered = {c.code: c for c in eng.run(with_insulin, [Candidate("E11.9", ""), Candidate("Z79.4", "")], {})}
     assert not any(x.startswith("missing_companion") for x in covered["E11.9"].flags)
+
+
+def _lp(tok, p, alts=()):
+    import math
+    return {"token": tok, "logprob": math.log(p), "top_logprobs": [{"token": a, "logprob": math.log(q)} for a, q in alts]}
+
+
+def test_option_probs_renormalises_over_allowed_options_only():
+    from ccoder.confidence import option_probs
+    # '{"code": "' then J,1,8,.,9," ; at the first value token the raw model preferred junk ('Okay') that the
+    # schema blocked; at the 3rd token it hesitated between 8 (J18.9) and 5 (J15.7)
+    toks = [_lp('{"code": "', 1.0), _lp("J", 0.5, [("Okay", 0.5), ("J", 0.5)]), _lp("1", 1.0),
+            _lp("8", 0.6, [("8", 0.6), ("5", 0.3), ("7", 0.1)]), _lp(".", 1.0), _lp("9", 1.0), _lp('"}', 1.0)]
+    pr = option_probs(toks, "code", ["J18.9", "J15.7", "J12.0", "NONE"])
+    assert abs(sum(pr.values()) - 1) < 1e-9
+    assert abs(pr["J18.9"] - 0.6 / 0.9) < 1e-6 and abs(pr["J15.7"] - 0.3 / 0.9) < 1e-6   # '7' not allowed, 'Okay' ignored
+    assert pr["J12.0"] == 0 and pr["NONE"] == 0
+
+
+def test_low_model_confidence_blocks_auto_accept():
+    c = Candidate("I48.91", "f1", ["I48.91"], "navigator", llm_conf=0.6)
+    eng.run(NOTE, [c], {})
+    c.critic = {"code": "I48.91", "verdict": "supported", "p": 0.99}
+    assert arbiter.decide(c, None, 0).status == "review"
+    c2 = Candidate("I48.0", "f1", ["I48.0"], "navigator", llm_conf=0.97)
+    eng.run(NOTE, [c2], {})
+    c2.critic = {"code": "I48.0", "verdict": "supported", "p": 0.99}
+    d = arbiter.decide(c2, None, 0)
+    assert d.status == "accept" and abs(d.confidence - 0.96) < 0.01

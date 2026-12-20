@@ -49,6 +49,8 @@ class Candidate:
     repair_target: str = ""             # navigator | extractor
     settled: str = ""                   # set by the Guideline Engine: accept | reject | unsettled
     flags: List[str] = field(default_factory=list)  # why unsettled: specificity, excludes1:<code>, ...
+    llm_conf: Optional[float] = None    # model probability of the navigated path (product of each choice, from logprobs)
+    llm_steps: List[dict] = field(default_factory=list)  # per choice: option chosen, p, margin, top alternatives
 
     def to_dict(self):
         return asdict(self)

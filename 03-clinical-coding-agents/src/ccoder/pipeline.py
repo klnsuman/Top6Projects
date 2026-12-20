@@ -201,5 +201,6 @@ class CodingPipeline:
     def _export(self, c: Candidate, fmap) -> dict:
         f = fmap.get(c.fid)
         return {"code": c.code, "desc": self.icd.desc(c.code), "status": c.status, "confidence": c.confidence,
+                "model_p": arbiter.model_confidence(c), "nav_p": c.llm_conf, "nav_steps": c.llm_steps,
                 "source": c.source, "evidence": f.quote if f else None, "assertion": f.assertion if f else None,
                 "path": c.path, "rules": c.rules, "critic": c.critic, "reasons": c.reasons}
